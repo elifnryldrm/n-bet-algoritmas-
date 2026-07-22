@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>İntörn Nöbet Sayacı & Bölüm Analizi</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #38bdf8;
+            --accent-danger: #f43f5e;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid #334155;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--accent-color);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: var(--text-sub);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border-radius: 10px;
+            border: 1px solid #475569;
+            background-color: #0f172a;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 10px;
+            background-color: var(--accent-color);
+            color: #0f172a;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+
+        .timer-card {
+            display: none;
+            text-align: center;
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #334155;
+        }
+
+        .dept-title {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--accent-color);
+        }
+
+        .timer-display {
+            font-size: 2.2rem;
+            font-weight: bold;
+            margin: 15px 0;
+            letter-spacing: 2px;
+            color: #fff;
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 12px;
+            border: 1px dashed var(--accent-color);
+        }
+
+        .analysis-box {
+            background-color: #0f172a;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            color: #cbd5e1;
+            text-align: left;
+            margin-top: 15px;
+            border-left: 4px solid var(--accent-color);
+        }
+
+        .reset-btn {
+            background-color: transparent;
+            color: var(--accent-danger);
+            border: 1px solid var(--accent-danger);
+            margin-top: 15px;
+        }
+
+        .reset-btn:hover {
+            background-color: var(--accent-danger);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🩺 Intörn Nöbet Takip</h1>
+
+    <div id="form-section">
+        <div class="form-group">
+            <label for="department">Nöbet Tutulan Bölüm</label>
+            <select id="department">
+                <option value="acil">Acil Tıp</option>
+                <option value="pediatri">Pediatri (Çocuk Sağlığı)</option>
+                <option value="dAH">Dahiliye</option>
+                <option value="kadinDogum">Kadın Hastalıkları ve Doğum</option>
+                <option value="genelCerrahi">Genel Cerrahi</option>
+                <option value="kardiyoloji">Kardiyoloji</option>
+                <option value="nrse">Nöroloji / Beyin Cerrahi</option>
+                <option value="diger">Diğer / Rahat Bölüm</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="startTime">Nöbet Başlangıç Zamanı</label>
+            <input type="datetime-local" id="startTime">
+        </div>
+
+        <div class="form-group">
+            <label for="duration">Nöbet Süresi (Saat)</label>
+            <input type="number" id="duration" value="24" min="1" max="48">
+        </div>
+
+        <button onclick="saveAndStart()">Nöbeti Başlat 🚀</button>
+    </div>
+
+    <div id="timer-section" class="timer-card">
+        <div class="dept-title" id="display-dept">Bölüm</div>
+        <div style="font-size: 0.85rem; color: var(--text-sub); margin-top: 5px;" id="display-start-info"></div>
+
+        <div class="timer-display" id="countdown">00:00:00</div>
+
+        <div class="analysis-box" id="analysis-text">
+            Bölüm analizi yükleniyor...
+        </div>
+
+        <button class="reset-btn" onclick="resetShift()">Nöbeti Bitir / Yeni Giriş</button>
+    </div>
+</div>
+
+<script>
+    // Tıp Bölümleri Analiz Veritabanı
+    const deptAnalyses = {
+        acil: "🚨 **Acil Tıp:** Temponun hiç düşmediği, 'Kahve içmeye vaktim olur mu?' sorusunun lüks olduğu yer. EKG çekimleri, sarı alan koşuşturmacası ve yeşil alan yoğunluğu seni bekler. Güçlü kal, bitince muazzam bir rahatlama gelecek!",
+        pediatri: "👶 **Pediatri:** Ağlayan bebekler, endişeli veliler ve damar yolu arayışları... Sabrının en çok sınandığı ama miniklerin tatlılığıyla kendinden geçtiğin bölüm. Serumlar ve dozaş hesapları hazırsa nöbete devam!",
+        dAH: "🩺 **Dahiliye:** 'Hastanın sodyumu kaçtı, potasyumu ne oldu?' soruları arasında vizitlerin ve dosya incelemelerin bitmediği zihinsel maraton. Bol bol kan şekeri ve vital takibi seni bekler.",
+        kadinDogum: "👶⚡ **Kadın Doğum:** Ya sıfır tempo ya da 5 dakika içinde 3 doğum! Anlık kriz yönetimi ve NST takipleriyle dolu, stresi yüksek ama bir o kadar da dinamik bir nöbet.",
+        genelCerrahi: "🔪 **Genel Cerrahi:** Pansumanlar, dren takipleri ve 'Ameliyathaneden çağırdılar' koşuşturması. Ayakta durmaktan bacaklarının sızlayabileceği, hidrasyonuna dikkat etmen gereken bir nöbet.",
+        kardiyoloji: "🫀 **Kardiyoloji:** EKG analiz etmekten gözlerinin çizgi çizgi olabileceği yer. Derin nefes al, monitör seslerine alış ve zamanın akıp gitmesini bekle.",
+        nrse: "🧠 **Nöroloji / Beyin Cerrahi:** Anamnezlerin, nörolojik muayenelerin ve dikişlerin havada uçuştuğu detaycı bir alan. Dikkatinin %100 açık olması gerek.",
+        diger: "☕ **Sakin Bölüm:** Görece daha az acilin olduğu, bir tık daha uyku ve dinlenme imkanı bulabileceğin şanslı nöbetlerden biri. Tadını çıkar!"
+    };
+
+    let timerInterval = null;
+
+    // Sayfa yüklendiğinde hafızada kayıtlı nöbet var mı bak
+    window.onload = function() {
+        const savedData = localStorage.getItem('internShiftData');
+        if (savedData) {
+            startCountdown(JSON.parse(savedData));
+        } else {
+            // Şimdiki zamanı datetime-local formatına uygun şekilde varsayılan yap
+            const now = new Date();
+            now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+            document.getElementById('startTime').value = now.toISOString().slice(0,16);
+        }
+    };
+
+    function saveAndStart() {
+        const deptKey = document.getElementById('department').value;
+        const deptText = document.getElementById('department').options[document.getElementById('department').selectedIndex].text;
+        const startTimeVal = document.getElementById('startTime').value;
+        const duration = parseInt(document.getElementById('duration').value);
+
+        if (!startTimeVal) {
+            alert("Lütfen nöbet başlangıç saatini gir kanka!");
+            return;
+        }
+
+        const shiftData = {
+            deptKey: deptKey,
+            deptText: deptText,
+            startTime: new Date(startTimeVal).getTime(),
+            durationHours: duration
+        };
+
+        localStorage.setItem('internShiftData', JSON.stringify(shiftData));
+        startCountdown(shiftData);
+    }
+
+    function startCountdown(data) {
+        document.getElementById('form-section').style.display = 'none';
+        document.getElementById('timer-section').style.display = 'block';
+
+        document.getElementById('display-dept').innerText = data.deptText;
+        
+        const startDate = new Date(data.startTime);
+        document.getElementById('display-start-info').innerText = `Başlangıç: ${startDate.toLocaleDateString('tr-TR')} - ${startDate.toLocaleTimeString('tr-TR', {hour: '2-digit', minute:'2-digit'})}`;
+
+        document.getElementById('analysis-text').innerHTML = deptAnalyses[data.deptKey] || deptAnalyses.diger;
+
+        const endTime = data.startTime + (data.durationHours * 60 * 60 * 1000);
+
+        if(timerInterval) clearInterval(timerInterval);
+
+        function updateTimer() {
+            const now = new Date().getTime();
+            const distance = endTime - now;
+
+            if (distance < 0) {
+                clearInterval(timerInterval);
+                document.getElementById('countdown').innerText = "🎉 NÖBET BİTTİ!";
+                document.getElementById('countdown').style.color = "#4ade80";
+                return;
+            }
+
+            const hours = Math.floor(distance / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            const format = (num) => num < 10 ? '0' + num : num;
+            document.getElementById('countdown').innerText = `${format(hours)}:${format(minutes)}:${format(seconds)}`;
+        }
+
+        updateTimer();
+        timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function resetShift() {
+        if (confirm("Kayıtlı nöbet sıfırlansın mı?")) {
+            localStorage.removeItem('internShiftData');
+            clearInterval(timerInterval);
+            document.getElementById('form-section').style.display = 'block';
+            document.getElementById('timer-section').style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
